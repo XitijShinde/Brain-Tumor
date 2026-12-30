@@ -9,7 +9,7 @@ import torch
 from PIL import Image
 
 from ml.data import CLASSES, PROJECT_ROOT, get_transforms
-from ml.gradcam import GradCAM, describe_heat, overlay_soft
+from ml.gradcam import GradCAM, describe_heat, heat_layer, overlay_soft
 from ml.occlusion import occlusion_map
 from ml.models import load_trained
 
@@ -41,6 +41,8 @@ class Predictor:
         heat = overlay_soft(image, cam)
         buf = io.BytesIO()
         heat.save(buf, format="PNG")
+        layer = io.BytesIO()
+        heat_layer(cam).save(layer, format="PNG")
         confidence = float(probs[idx])
         return {
             "predicted_class": CLASSES[idx],
@@ -48,6 +50,7 @@ class Predictor:
             "probabilities": {c: float(p) for c, p in zip(CLASSES, probs)},
             "heatmap_png_base64": base64.b64encode(buf.getvalue()).decode(),
             "not_sure": confidence < NOT_SURE_BELOW,
+            "heatmap_overlay_png_base64": base64.b64encode(layer.getvalue()).decode(),
             "heatmap_summary": describe_heat(image, cam),
             "model": self.model_name,
             "heatmap_method": self.heatmap_method,

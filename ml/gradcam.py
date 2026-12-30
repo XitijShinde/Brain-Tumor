@@ -68,6 +68,28 @@ def overlay(image: Image.Image, cam: np.ndarray, alpha: float = 0.45) -> Image.I
     return Image.fromarray((mix * 255).clip(0, 255).astype(np.uint8))
 
 
+def _main_region_edge(cam: np.ndarray, level: float) -> np.ndarray:
+    """2-pixel outline around the main hot regions (tiny specks are ignored)."""
+    from scipy.ndimage import binary_erosion, label
+    region = cam >= level
+    parts, n = label(region)
+    if n:
+        sizes = np.bincount(parts.ravel())[1:]
+        region = np.isin(parts, 1 + np.nonzero(sizes >= max(0.25 * sizes.max(), 30))[0])
+    return region & ~binary_erosion(region, iterations=2)
+
+
+def heat_layer(cam: np.ndarray, level: float = 0.6) -> Image.Image:
+    """The heatmap alone as a transparent RGBA picture (same look as overlay_soft once placed on the image).
+    The web page stacks it on the scan, so the viewer can change its strength with a slider."""
+    rgba = np.zeros((IMG_SIZE, IMG_SIZE, 4), dtype=np.float32)
+    rgba[..., :3] = colormaps["jet"](cam)[..., :3]
+    rgba[..., 3] = 0.10 + 0.55 * cam
+    edge = _main_region_edge(cam, level)
+    rgba[edge] = 1.0
+    return Image.fromarray((rgba * 255).clip(0, 255).astype(np.uint8), "RGBA")
+
+
 def overlay_soft(image: Image.Image, cam: np.ndarray, level: float = 0.6) -> Image.Image:
     """Classic smooth heatmap: blue = little influence, red = most. A white line outlines
     the main region (where the heat is above `level` of its peak)."""

@@ -39,6 +39,17 @@ export async function predict(file) {
   return res.json();
 }
 
+// Measured test-set results of the loaded model (null if not available)
+export async function fetchMetrics() {
+  if (USE_MOCK) return null;
+  try {
+    const res = await fetch(`${API_URL}/metrics`);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function explain(result, patient = {}) {
   if (USE_MOCK) return mockExplain(result);
   let res;

@@ -41,6 +41,7 @@ uvicorn backend.main:app --port 8000
 pytest -q                                 # API tests (use an untrained model; they test plumbing, not accuracy)
 ```
 - `GET /health`
+- `GET /metrics`: the measured test results of the loaded model (used by the web page, no numbers are hard-coded)
 - `POST /predict` (multipart field `file`): class, confidence, all probabilities, Grad-CAM PNG (base64), `not_sure` (confidence below 70%), disclaimer. Rejects non-images (415) and files over 10 MB (413). Uploads are never saved.
 - `POST /explain`: plain-language text from Gemini, falling back to Grok. The AI never sees the image; it gets the class, probabilities, a computed description of the heatmap and the measured test results from `metrics.json`. Optional age, sex and symptoms are sent to the AI service as context only. **They do not affect the classification**, and the image is never sent.
 
@@ -50,7 +51,7 @@ cd frontend
 npm install
 npm run dev                               # http://localhost:5173 (backend must be running)
 ```
-`VITE_USE_MOCK=true` in `frontend/.env` previews the interface with clearly labelled fake data.
+`VITE_USE_MOCK=true` in `frontend/.env` previews the interface with clearly labelled fake data. Set `CORS_ORIGINS` in `.env` if you serve the page from another address.
 
 ## Method
 - Duplicate and near-duplicate images (perceptual hash, distance <= 4) are grouped and kept in one split.

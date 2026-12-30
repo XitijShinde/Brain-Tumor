@@ -21,6 +21,20 @@ function fakeHeatmap() {
   return c.toDataURL("image/png").split(",")[1];
 }
 
+// Transparent blob layer (demo only)
+function fakeOverlay() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 224;
+  const g = c.getContext("2d");
+  const grad = g.createRadialGradient(130, 100, 4, 130, 100, 60);
+  grad.addColorStop(0, "rgba(255,40,30,0.85)");
+  grad.addColorStop(0.5, "rgba(255,210,60,0.55)");
+  grad.addColorStop(1, "rgba(255,210,60,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 224, 224);
+  return c.toDataURL("image/png").split(",")[1];
+}
+
 export async function mockPredict() {
   await wait(900);
   const probs = [0.12, 0.08, 0.7, 0.1];
@@ -29,6 +43,7 @@ export async function mockPredict() {
     confidence: 0.7,
     probabilities: Object.fromEntries(CLASSES.map((c, i) => [c, probs[i]])),
     heatmap_png_base64: fakeHeatmap(),
+    heatmap_overlay_png_base64: fakeOverlay(),
     not_sure: false,
     disclaimer: "Student project. Not a medical device.",
   };
@@ -60,7 +75,7 @@ export function mockResult() {
   const probs = { glioma: 0.02, meningioma: 0.94, notumor: 0.01, pituitary: 0.03 };
   return {
     predicted_class: "meningioma", confidence: 0.94, probabilities: probs,
-    heatmap_png_base64: fakeHeatmap(), heatmap_method: "occlusion", not_sure: false,
+    heatmap_png_base64: fakeHeatmap(), heatmap_overlay_png_base64: fakeOverlay(), heatmap_method: "occlusion", not_sure: false,
     model: "demo", disclaimer: "Student project. Not a medical device.",
   };
 }

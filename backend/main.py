@@ -6,10 +6,13 @@ Run from the project root:
 Environment variables:
   BRAIN_MODEL     swin_t (default) or resnet50
   MODEL_PATH      optional path to a weights file (default outputs/<model>/best.pt)
+  CORS_ORIGINS    comma-separated allowed web origins (default http://localhost:5173)
   GEMINI_API_KEY / XAI_API_KEY   for /explain (see backend/explain.py)
 """
 import io
+import json
 import os
+from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import Dict, Literal, Optional
 
@@ -24,6 +27,7 @@ from ml.predict import Predictor
 
 load_dotenv()
 MAX_BYTES = 10 * 1024 * 1024  # 10 MB
+OUTPUTS_DIR = Path(__file__).resolve().parent.parent / "outputs"
 
 
 def load_predictor() -> Predictor:
@@ -37,13 +41,22 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Brain Tumor MRI Classifier", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173").split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
 
 @app.get("/health")
 def health():
     return {"status": "ok", "model": app.state.predictor.model_name}
+
+
+@app.get("/metrics")
+def metrics():
+    """The measured test-set results of the loaded model (written by `python -m ml.evaluate`)."""
+    f = OUTPUTS_DIR / app.state.predictor.model_name / "metrics.json"
+    if not f.exists():
+        raise HTTPException(404, "No evaluation results found for this model yet.")
+    return json.loads(f.read_text())
 
 
 @app.post("/predict")

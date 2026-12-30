@@ -5,9 +5,9 @@ export default function Details({ value, onChange }) {
   return (
     <details className="details">
       <summary>Optional patient details</summary>
-      <p className="fine">
-        These do not change the image result. If you ask for notes, they are sent with the result to
-        an AI service (Google Gemini, or xAI Grok as backup). The image is never sent.
+      <p className="dim small">
+        These do not change the image result. If you ask for notes, they are sent with the result to an AI
+        service (Google Gemini, or xAI Grok as backup). The image is never sent.
       </p>
       <div className="row">
         <label>Age

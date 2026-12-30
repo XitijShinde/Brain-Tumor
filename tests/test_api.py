@@ -127,3 +127,17 @@ def test_occlusion_map_shape_and_range():
     model = build_model("resnet50", pretrained=False).eval()
     cam, idx, probs = occlusion_map(model, torch.randn(1, 3, 224, 224), patch=64, stride=80)
     assert cam.shape == (224, 224) and 0 <= cam.min() and cam.max() <= 1 and 0 <= idx < 4
+
+
+def test_predict_returns_transparent_overlay_layer(client):
+    body = client.post("/predict", files={"file": ("a.png", png_bytes(), "image/png")}).json()
+    layer = Image.open(io.BytesIO(base64.b64decode(body["heatmap_overlay_png_base64"])))
+    assert layer.mode == "RGBA" and layer.size == (224, 224)
+
+
+def test_metrics_endpoint(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "OUTPUTS_DIR", tmp_path)
+    assert client.get("/metrics").status_code == 404
+    (tmp_path / "resnet50").mkdir()
+    (tmp_path / "resnet50" / "metrics.json").write_text('{"accuracy": 0.5}')
+    assert client.get("/metrics").json() == {"accuracy": 0.5}
