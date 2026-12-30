@@ -1,0 +1,6 @@
+torch>=2.3
+torchvision>=0.18
+kagglehub
+numpy
+pandas
+pillow
