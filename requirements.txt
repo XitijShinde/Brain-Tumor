@@ -1,0 +1,21 @@
+# Core ML
+torch>=2.1
+torchvision>=0.16
+numpy
+pandas
+scikit-learn
+Pillow
+imagehash
+kagglehub
+matplotlib
+tqdm
+
+# Backend
+fastapi
+uvicorn[standard]
+python-multipart
+httpx
+python-dotenv
+
+# Tests
+pytest

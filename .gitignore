@@ -1,0 +1,11 @@
+# Model files, logs and results are large and come from your own runs
+outputs/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.pytest_cache/
+# Frontend (added later)
+frontend/node_modules/
+frontend/dist/
