@@ -41,3 +41,26 @@ export async function mockExplain() {
     provider: "demo",
   };
 }
+
+// Layout preview only (/?preview in demo mode): a drawn stand-in image and a fake result.
+export function mockImageUrl() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 224;
+  const g = c.getContext("2d");
+  g.fillStyle = "#050505";
+  g.fillRect(0, 0, 224, 224);
+  g.strokeStyle = "#cfcfcf";
+  g.lineWidth = 6;
+  g.fillStyle = "#4a4a4a";
+  g.beginPath(); g.ellipse(112, 112, 78, 92, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  return c.toDataURL("image/png");
+}
+
+export function mockResult() {
+  const probs = { glioma: 0.02, meningioma: 0.94, notumor: 0.01, pituitary: 0.03 };
+  return {
+    predicted_class: "meningioma", confidence: 0.94, probabilities: probs,
+    heatmap_png_base64: fakeHeatmap(), heatmap_method: "occlusion", not_sure: false,
+    model: "demo", disclaimer: "Student project. Not a medical device.",
+  };
+}

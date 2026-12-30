@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { predict, explain, USE_MOCK, MAX_MB } from "./api.js";
-import UploadCard from "./components/UploadCard.jsx";
-import ResultCard from "./components/ResultCard.jsx";
-import HeatmapView from "./components/HeatmapView.jsx";
-import PatientForm from "./components/PatientForm.jsx";
-import ExplainPanel from "./components/ExplainPanel.jsx";
+import { mockImageUrl, mockResult } from "./mock.js";
+import Viewer from "./components/Viewer.jsx";
+import Report from "./components/Report.jsx";
+import Notes from "./components/Notes.jsx";
+import Details from "./components/Details.jsx";
 
-const DISCLAIMER = "Student project. Not a medical device.";
+const NOTES_IDLE = { status: "idle", text: "", provider: "", error: "" };
 
 export default function App() {
   const [file, setFile] = useState(null);
@@ -15,8 +15,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [patient, setPatient] = useState({ age: "", sex: "", symptoms: "" });
-  // AI explanation state: idle | loading | done | error
-  const [ai, setAi] = useState({ status: "idle", text: "", provider: "", error: "" });
+  const [notes, setNotes] = useState(NOTES_IDLE);
 
   // Keep a preview URL for the chosen file and free it when it changes
   useEffect(() => {
@@ -26,17 +25,25 @@ export default function App() {
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+  // Demo mode only: /?preview shows a sample layout. Never used with the real backend.
+  useEffect(() => {
+    if (USE_MOCK && location.search.includes("preview")) {
+      setPreviewUrl(mockImageUrl());
+      setResult(mockResult());
+    }
+  }, []);
+
   function reset() {
     setFile(null);
     setResult(null);
     setError("");
-    setAi({ status: "idle", text: "", provider: "", error: "" });
+    setNotes(NOTES_IDLE);
   }
 
   // Check the file in the browser first, for a fast and clear message
   function chooseFile(f) {
     setResult(null);
-    setAi({ status: "idle", text: "", provider: "", error: "" });
+    setNotes(NOTES_IDLE);
     if (!f.type.startsWith("image/")) return setError("That file is not an image. Please choose a JPG or PNG.");
     if (f.size > MAX_MB * 1024 * 1024) return setError(`That file is larger than ${MAX_MB} MB.`);
     setError("");
@@ -47,7 +54,7 @@ export default function App() {
     setLoading(true);
     setError("");
     setResult(null);
-    setAi({ status: "idle", text: "", provider: "", error: "" });
+    setNotes(NOTES_IDLE);
     try {
       setResult(await predict(file));
     } catch (e) {
@@ -57,57 +64,58 @@ export default function App() {
     }
   }
 
-  async function askAi() {
-    setAi({ status: "loading", text: "", provider: "", error: "" });
+  async function writeNotes() {
+    setNotes({ ...NOTES_IDLE, status: "loading" });
     try {
       const r = await explain(result, patient);
-      setAi({ status: "done", text: r.explanation, provider: r.provider, error: "" });
+      setNotes({ status: "done", text: r.explanation, provider: r.provider, error: "" });
     } catch (e) {
-      setAi({ status: "error", text: "", provider: "", error: e.message });
+      setNotes({ ...NOTES_IDLE, status: "error", error: e.message });
     }
   }
 
   return (
-    <div className="page">
+    <div className="shell">
+      <header className="topbar">
+        <div className="brand">
+          <strong>Brain MRI Classifier</strong>
+          <span>Swin-Tiny &middot; glioma, meningioma, pituitary, no tumor</span>
+        </div>
+        <div className="disclaimer">Student project. Not a medical device.</div>
+      </header>
       {USE_MOCK && (
-        <div className="banner demo">DEMO DATA: the backend is not used. Nothing below is a real model result.</div>
+        <div className="demo">DEMO DATA. The backend is not used and nothing shown is a real model result.</div>
       )}
 
-      <header className="header">
-        <h1>Brain Tumor MRI Classifier</h1>
-        <p>Upload a brain MRI slice. The model predicts one of four classes and shows where it looked.</p>
-      </header>
+      <main className="layout">
+        <Viewer previewUrl={previewUrl} fileName={file?.name} result={result} loading={loading} onFile={chooseFile} />
 
-      <main className="grid">
-        <section className="col">
-          <UploadCard
-            previewUrl={previewUrl}
-            file={file}
-            loading={loading}
-            onFile={chooseFile}
-            onAnalyse={analyse}
-            onReset={reset}
-          />
-          <PatientForm value={patient} onChange={setPatient} />
-          {error && <div className="alert error" role="alert">{error}</div>}
-        </section>
+        <div className="side">
+          <section className="block">
+            <h2 className="label">Study</h2>
+            <p className="fine lead">
+              Load one brain MRI slice. The model returns one of four classes and shows which parts of
+              the image it relied on.
+            </p>
+            <div className="actions">
+              <button className="btn" disabled={!file || loading} onClick={analyse}>
+                {loading ? "Analysing" : "Analyse image"}
+              </button>
+              <button className="btn ghost" disabled={(!file && !result) || loading} onClick={reset}>Clear</button>
+            </div>
+            {error && <p className="note err" role="alert">{error}</p>}
+            <Details value={patient} onChange={setPatient} />
+          </section>
 
-        <section className="col">
-          {!result && !loading && (
-            <div className="card placeholder">Results will appear here after you analyse an image.</div>
-          )}
-          {loading && <div className="card placeholder">Analysing the image…</div>}
-          {result && (
-            <>
-              <ResultCard result={result} />
-              <HeatmapView originalUrl={previewUrl} heatmapBase64={result.heatmap_png_base64} method={result.heatmap_method} />
-              <ExplainPanel state={ai} onAsk={askAi} />
-            </>
-          )}
-        </section>
+          {result && <Report result={result} />}
+          {result && <Notes state={notes} onAsk={writeNotes} />}
+        </div>
       </main>
 
-      <footer className="footer">{DISCLAIMER}</footer>
+      <footer className="foot">
+        Results come from one model trained on a public Kaggle dataset and have not been validated on outside
+        hospitals. Do not use them for diagnosis or treatment decisions.
+      </footer>
     </div>
   );
 }
